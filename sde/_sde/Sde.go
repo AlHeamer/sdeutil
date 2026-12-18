@@ -7,76 +7,76 @@ import (
 	flatbuffers "github.com/google/flatbuffers/go"
 )
 
-type _sdeT struct {
+type SdeT struct {
 	Key string `json:"key"`
 	BuildNumber int64 `json:"buildNumber"`
 	ReleaseDate string `json:"releaseDate"`
 }
 
-func (t *_sdeT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
+func (t *SdeT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	if t == nil {
 		return 0
 	}
 	keyOffset := builder.CreateString(t.Key)
 	releaseDateOffset := builder.CreateString(t.ReleaseDate)
-	_sdeStart(builder)
-	_sdeAddKey(builder, keyOffset)
-	_sdeAddBuildNumber(builder, t.BuildNumber)
-	_sdeAddReleaseDate(builder, releaseDateOffset)
-	return _sdeEnd(builder)
+	SdeStart(builder)
+	SdeAddKey(builder, keyOffset)
+	SdeAddBuildNumber(builder, t.BuildNumber)
+	SdeAddReleaseDate(builder, releaseDateOffset)
+	return SdeEnd(builder)
 }
 
-func (rcv *_sde) UnPackTo(t *_sdeT) {
+func (rcv *Sde) UnPackTo(t *SdeT) {
 	t.Key = string(rcv.Key())
 	t.BuildNumber = rcv.BuildNumber()
 	t.ReleaseDate = string(rcv.ReleaseDate())
 }
 
-func (rcv *_sde) UnPack() *_sdeT {
+func (rcv *Sde) UnPack() *SdeT {
 	if rcv == nil {
 		return nil
 	}
-	t := &_sdeT{}
+	t := &SdeT{}
 	rcv.UnPackTo(t)
 	return t
 }
 
-type _sde struct {
+type Sde struct {
 	_tab flatbuffers.Table
 }
 
-func GetRootAs_sde(buf []byte, offset flatbuffers.UOffsetT) *_sde {
+func GetRootAsSde(buf []byte, offset flatbuffers.UOffsetT) *Sde {
 	n := flatbuffers.GetUOffsetT(buf[offset:])
-	x := &_sde{}
+	x := &Sde{}
 	x.Init(buf, n+offset)
 	return x
 }
 
-func Finish_sdeBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
+func FinishSdeBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
 	builder.Finish(offset)
 }
 
-func GetSizePrefixedRootAs_sde(buf []byte, offset flatbuffers.UOffsetT) *_sde {
+func GetSizePrefixedRootAsSde(buf []byte, offset flatbuffers.UOffsetT) *Sde {
 	n := flatbuffers.GetUOffsetT(buf[offset+flatbuffers.SizeUint32:])
-	x := &_sde{}
+	x := &Sde{}
 	x.Init(buf, n+offset+flatbuffers.SizeUint32)
 	return x
 }
 
-func FinishSizePrefixed_sdeBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
+func FinishSizePrefixedSdeBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
 	builder.FinishSizePrefixed(offset)
 }
 
-func (rcv *_sde) Init(buf []byte, i flatbuffers.UOffsetT) {
+func (rcv *Sde) Init(buf []byte, i flatbuffers.UOffsetT) {
 	rcv._tab.Bytes = buf
 	rcv._tab.Pos = i
 }
 
-func (rcv *_sde) Table() flatbuffers.Table {
+func (rcv *Sde) Table() flatbuffers.Table {
 	return rcv._tab
 }
 
-func (rcv *_sde) Key() []byte {
+func (rcv *Sde) Key() []byte {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(4))
 	if o != 0 {
 		return rcv._tab.ByteVector(o + rcv._tab.Pos)
@@ -84,22 +84,22 @@ func (rcv *_sde) Key() []byte {
 	return nil
 }
 
-func _sdeKeyCompare(o1, o2 flatbuffers.UOffsetT, buf []byte) bool {
-	obj1 := &_sde{}
-	obj2 := &_sde{}
+func SdeKeyCompare(o1, o2 flatbuffers.UOffsetT, buf []byte) bool {
+	obj1 := &Sde{}
+	obj2 := &Sde{}
 	obj1.Init(buf, flatbuffers.UOffsetT(len(buf))-o1)
 	obj2.Init(buf, flatbuffers.UOffsetT(len(buf))-o2)
 	return string(obj1.Key()) < string(obj2.Key())
 }
 
-func (rcv *_sde) LookupByKey(key string, vectorLocation flatbuffers.UOffsetT, buf []byte) bool {
+func (rcv *Sde) LookupByKey(key string, vectorLocation flatbuffers.UOffsetT, buf []byte) bool {
 	span := flatbuffers.GetUOffsetT(buf[vectorLocation-4:])
 	start := flatbuffers.UOffsetT(0)
 	bKey := []byte(key)
 	for span != 0 {
 		middle := span / 2
 		tableOffset := flatbuffers.GetIndirectOffset(buf, vectorLocation+4*(start+middle))
-		obj := &_sde{}
+		obj := &Sde{}
 		obj.Init(buf, tableOffset)
 		comp := bytes.Compare(obj.Key(), bKey)
 		if comp > 0 {
@@ -116,7 +116,7 @@ func (rcv *_sde) LookupByKey(key string, vectorLocation flatbuffers.UOffsetT, bu
 	return false
 }
 
-func (rcv *_sde) BuildNumber() int64 {
+func (rcv *Sde) BuildNumber() int64 {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(6))
 	if o != 0 {
 		return rcv._tab.GetInt64(o + rcv._tab.Pos)
@@ -124,11 +124,11 @@ func (rcv *_sde) BuildNumber() int64 {
 	return 0
 }
 
-func (rcv *_sde) MutateBuildNumber(n int64) bool {
+func (rcv *Sde) MutateBuildNumber(n int64) bool {
 	return rcv._tab.MutateInt64Slot(6, n)
 }
 
-func (rcv *_sde) ReleaseDate() []byte {
+func (rcv *Sde) ReleaseDate() []byte {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(8))
 	if o != 0 {
 		return rcv._tab.ByteVector(o + rcv._tab.Pos)
@@ -136,18 +136,18 @@ func (rcv *_sde) ReleaseDate() []byte {
 	return nil
 }
 
-func _sdeStart(builder *flatbuffers.Builder) {
+func SdeStart(builder *flatbuffers.Builder) {
 	builder.StartObject(3)
 }
-func _sdeAddKey(builder *flatbuffers.Builder, key flatbuffers.UOffsetT) {
+func SdeAddKey(builder *flatbuffers.Builder, key flatbuffers.UOffsetT) {
 	builder.PrependUOffsetTSlot(0, flatbuffers.UOffsetT(key), 0)
 }
-func _sdeAddBuildNumber(builder *flatbuffers.Builder, buildNumber int64) {
+func SdeAddBuildNumber(builder *flatbuffers.Builder, buildNumber int64) {
 	builder.PrependInt64Slot(1, buildNumber, 0)
 }
-func _sdeAddReleaseDate(builder *flatbuffers.Builder, releaseDate flatbuffers.UOffsetT) {
+func SdeAddReleaseDate(builder *flatbuffers.Builder, releaseDate flatbuffers.UOffsetT) {
 	builder.PrependUOffsetTSlot(2, flatbuffers.UOffsetT(releaseDate), 0)
 }
-func _sdeEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
+func SdeEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	return builder.EndObject()
 }

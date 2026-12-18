@@ -8,7 +8,7 @@ import (
 )
 
 type TableT struct {
-	Table string `json:"table"`
+	TableName string `json:"table"`
 	Added *KeysT `json:"added"`
 	Removed *KeysT `json:"removed"`
 	Changed *KeysT `json:"changed"`
@@ -23,13 +23,13 @@ func (t *TableT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	if t == nil {
 		return 0
 	}
-	tableOffset := builder.CreateString(t.Table)
+	tableNameOffset := builder.CreateString(t.TableName)
 	addedOffset := t.Added.Pack(builder)
 	removedOffset := t.Removed.Pack(builder)
 	changedOffset := t.Changed.Pack(builder)
 	changedLocalizationOffset := t.ChangedLocalization.Pack(builder)
 	TableStart(builder)
-	TableAddTable(builder, tableOffset)
+	TableAddTableName(builder, tableNameOffset)
 	TableAddAdded(builder, addedOffset)
 	TableAddRemoved(builder, removedOffset)
 	TableAddChanged(builder, changedOffset)
@@ -50,7 +50,7 @@ func (t *TableT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 }
 
 func (rcv *Table) UnPackTo(t *TableT) {
-	t.Table = string(rcv.Table())
+	t.TableName = string(rcv.TableName())
 	t.Added = rcv.Added(nil).UnPack()
 	t.Removed = rcv.Removed(nil).UnPack()
 	t.Changed = rcv.Changed(nil).UnPack()
@@ -105,7 +105,7 @@ func (rcv *Table) Table() flatbuffers.Table {
 	return rcv._tab
 }
 
-func (rcv *Table) Table() []byte {
+func (rcv *Table) TableName() []byte {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(4))
 	if o != 0 {
 		return rcv._tab.ByteVector(o + rcv._tab.Pos)
@@ -118,7 +118,7 @@ func TableKeyCompare(o1, o2 flatbuffers.UOffsetT, buf []byte) bool {
 	obj2 := &Table{}
 	obj1.Init(buf, flatbuffers.UOffsetT(len(buf))-o1)
 	obj2.Init(buf, flatbuffers.UOffsetT(len(buf))-o2)
-	return string(obj1.Table()) < string(obj2.Table())
+	return string(obj1.TableName()) < string(obj2.TableName())
 }
 
 func (rcv *Table) LookupByKey(key string, vectorLocation flatbuffers.UOffsetT, buf []byte) bool {
@@ -130,7 +130,7 @@ func (rcv *Table) LookupByKey(key string, vectorLocation flatbuffers.UOffsetT, b
 		tableOffset := flatbuffers.GetIndirectOffset(buf, vectorLocation+4*(start+middle))
 		obj := &Table{}
 		obj.Init(buf, tableOffset)
-		comp := bytes.Compare(obj.Table(), bKey)
+		comp := bytes.Compare(obj.TableName(), bKey)
 		if comp > 0 {
 			span = middle
 		} else if comp < 0 {
@@ -252,8 +252,8 @@ func (rcv *Table) MutateSchemaChanged(n bool) bool {
 func TableStart(builder *flatbuffers.Builder) {
 	builder.StartObject(9)
 }
-func TableAddTable(builder *flatbuffers.Builder, table flatbuffers.UOffsetT) {
-	builder.PrependUOffsetTSlot(0, flatbuffers.UOffsetT(table), 0)
+func TableAddTableName(builder *flatbuffers.Builder, tableName flatbuffers.UOffsetT) {
+	builder.PrependUOffsetTSlot(0, flatbuffers.UOffsetT(tableName), 0)
 }
 func TableAddAdded(builder *flatbuffers.Builder, added flatbuffers.UOffsetT) {
 	builder.PrependUOffsetTSlot(1, flatbuffers.UOffsetT(added), 0)

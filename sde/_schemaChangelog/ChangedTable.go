@@ -8,7 +8,7 @@ import (
 )
 
 type ChangedTableT struct {
-	Table string `json:"table"`
+	TableName string `json:"table"`
 	Change string `json:"change"`
 	RenamedFrom string `json:"renamedFrom"`
 	Fields []*ChangedFieldT `json:"fields"`
@@ -18,7 +18,7 @@ func (t *ChangedTableT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT 
 	if t == nil {
 		return 0
 	}
-	tableOffset := builder.CreateString(t.Table)
+	tableNameOffset := builder.CreateString(t.TableName)
 	changeOffset := flatbuffers.UOffsetT(0)
 	if t.Change != "" {
 		changeOffset = builder.CreateString(t.Change)
@@ -41,7 +41,7 @@ func (t *ChangedTableT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT 
 		fieldsOffset = builder.EndVector(fieldsLength)
 	}
 	ChangedTableStart(builder)
-	ChangedTableAddTable(builder, tableOffset)
+	ChangedTableAddTableName(builder, tableNameOffset)
 	ChangedTableAddChange(builder, changeOffset)
 	ChangedTableAddRenamedFrom(builder, renamedFromOffset)
 	ChangedTableAddFields(builder, fieldsOffset)
@@ -49,7 +49,7 @@ func (t *ChangedTableT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT 
 }
 
 func (rcv *ChangedTable) UnPackTo(t *ChangedTableT) {
-	t.Table = string(rcv.Table())
+	t.TableName = string(rcv.TableName())
 	t.Change = string(rcv.Change())
 	t.RenamedFrom = string(rcv.RenamedFrom())
 	fieldsLength := rcv.FieldsLength()
@@ -105,7 +105,7 @@ func (rcv *ChangedTable) Table() flatbuffers.Table {
 	return rcv._tab
 }
 
-func (rcv *ChangedTable) Table() []byte {
+func (rcv *ChangedTable) TableName() []byte {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(4))
 	if o != 0 {
 		return rcv._tab.ByteVector(o + rcv._tab.Pos)
@@ -118,7 +118,7 @@ func ChangedTableKeyCompare(o1, o2 flatbuffers.UOffsetT, buf []byte) bool {
 	obj2 := &ChangedTable{}
 	obj1.Init(buf, flatbuffers.UOffsetT(len(buf))-o1)
 	obj2.Init(buf, flatbuffers.UOffsetT(len(buf))-o2)
-	return string(obj1.Table()) < string(obj2.Table())
+	return string(obj1.TableName()) < string(obj2.TableName())
 }
 
 func (rcv *ChangedTable) LookupByKey(key string, vectorLocation flatbuffers.UOffsetT, buf []byte) bool {
@@ -130,7 +130,7 @@ func (rcv *ChangedTable) LookupByKey(key string, vectorLocation flatbuffers.UOff
 		tableOffset := flatbuffers.GetIndirectOffset(buf, vectorLocation+4*(start+middle))
 		obj := &ChangedTable{}
 		obj.Init(buf, tableOffset)
-		comp := bytes.Compare(obj.Table(), bKey)
+		comp := bytes.Compare(obj.TableName(), bKey)
 		if comp > 0 {
 			span = middle
 		} else if comp < 0 {
@@ -193,8 +193,8 @@ func (rcv *ChangedTable) FieldsLength() int {
 func ChangedTableStart(builder *flatbuffers.Builder) {
 	builder.StartObject(4)
 }
-func ChangedTableAddTable(builder *flatbuffers.Builder, table flatbuffers.UOffsetT) {
-	builder.PrependUOffsetTSlot(0, flatbuffers.UOffsetT(table), 0)
+func ChangedTableAddTableName(builder *flatbuffers.Builder, tableName flatbuffers.UOffsetT) {
+	builder.PrependUOffsetTSlot(0, flatbuffers.UOffsetT(tableName), 0)
 }
 func ChangedTableAddChange(builder *flatbuffers.Builder, change flatbuffers.UOffsetT) {
 	builder.PrependUOffsetTSlot(1, flatbuffers.UOffsetT(change), 0)
