@@ -6,11 +6,11 @@ import (
 	flatbuffers "github.com/google/flatbuffers/go"
 )
 
-type _sdeTableT struct {
-	Rows []*_sdeT `json:"rows"`
+type SdeTableT struct {
+	Rows []*SdeT `json:"rows"`
 }
 
-func (t *_sdeTableT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
+func (t *SdeTableT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	if t == nil {
 		return 0
 	}
@@ -21,72 +21,72 @@ func (t *_sdeTableT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 		for j := 0; j < rowsLength; j++ {
 			rowsOffsets[j] = t.Rows[j].Pack(builder)
 		}
-		_sdeTableStartRowsVector(builder, rowsLength)
+		SdeTableStartRowsVector(builder, rowsLength)
 		for j := rowsLength - 1; j >= 0; j-- {
 			builder.PrependUOffsetT(rowsOffsets[j])
 		}
 		rowsOffset = builder.EndVector(rowsLength)
 	}
-	_sdeTableStart(builder)
-	_sdeTableAddRows(builder, rowsOffset)
-	return _sdeTableEnd(builder)
+	SdeTableStart(builder)
+	SdeTableAddRows(builder, rowsOffset)
+	return SdeTableEnd(builder)
 }
 
-func (rcv *_sdeTable) UnPackTo(t *_sdeTableT) {
+func (rcv *SdeTable) UnPackTo(t *SdeTableT) {
 	rowsLength := rcv.RowsLength()
-	t.Rows = make([]*_sdeT, rowsLength)
+	t.Rows = make([]*SdeT, rowsLength)
 	for j := 0; j < rowsLength; j++ {
-		x := _sde{}
+		x := Sde{}
 		rcv.Rows(&x, j)
 		t.Rows[j] = x.UnPack()
 	}
 }
 
-func (rcv *_sdeTable) UnPack() *_sdeTableT {
+func (rcv *SdeTable) UnPack() *SdeTableT {
 	if rcv == nil {
 		return nil
 	}
-	t := &_sdeTableT{}
+	t := &SdeTableT{}
 	rcv.UnPackTo(t)
 	return t
 }
 
-type _sdeTable struct {
+type SdeTable struct {
 	_tab flatbuffers.Table
 }
 
-func GetRootAs_sdeTable(buf []byte, offset flatbuffers.UOffsetT) *_sdeTable {
+func GetRootAsSdeTable(buf []byte, offset flatbuffers.UOffsetT) *SdeTable {
 	n := flatbuffers.GetUOffsetT(buf[offset:])
-	x := &_sdeTable{}
+	x := &SdeTable{}
 	x.Init(buf, n+offset)
 	return x
 }
 
-func Finish_sdeTableBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
+func FinishSdeTableBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
 	builder.Finish(offset)
 }
 
-func GetSizePrefixedRootAs_sdeTable(buf []byte, offset flatbuffers.UOffsetT) *_sdeTable {
+func GetSizePrefixedRootAsSdeTable(buf []byte, offset flatbuffers.UOffsetT) *SdeTable {
 	n := flatbuffers.GetUOffsetT(buf[offset+flatbuffers.SizeUint32:])
-	x := &_sdeTable{}
+	x := &SdeTable{}
 	x.Init(buf, n+offset+flatbuffers.SizeUint32)
 	return x
 }
 
-func FinishSizePrefixed_sdeTableBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
+func FinishSizePrefixedSdeTableBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
 	builder.FinishSizePrefixed(offset)
 }
 
-func (rcv *_sdeTable) Init(buf []byte, i flatbuffers.UOffsetT) {
+func (rcv *SdeTable) Init(buf []byte, i flatbuffers.UOffsetT) {
 	rcv._tab.Bytes = buf
 	rcv._tab.Pos = i
 }
 
-func (rcv *_sdeTable) Table() flatbuffers.Table {
+func (rcv *SdeTable) Table() flatbuffers.Table {
 	return rcv._tab
 }
 
-func (rcv *_sdeTable) Rows(obj *_sde, j int) bool {
+func (rcv *SdeTable) Rows(obj *Sde, j int) bool {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(4))
 	if o != 0 {
 		x := rcv._tab.Vector(o)
@@ -98,7 +98,7 @@ func (rcv *_sdeTable) Rows(obj *_sde, j int) bool {
 	return false
 }
 
-func (rcv *_sdeTable) RowsByKey(obj *_sde, key string) bool {
+func (rcv *SdeTable) RowsByKey(obj *Sde, key string) bool {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(4))
 	if o != 0 {
 		x := rcv._tab.Vector(o)
@@ -107,7 +107,7 @@ func (rcv *_sdeTable) RowsByKey(obj *_sde, key string) bool {
 	return false
 }
 
-func (rcv *_sdeTable) RowsLength() int {
+func (rcv *SdeTable) RowsLength() int {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(4))
 	if o != 0 {
 		return rcv._tab.VectorLen(o)
@@ -115,15 +115,15 @@ func (rcv *_sdeTable) RowsLength() int {
 	return 0
 }
 
-func _sdeTableStart(builder *flatbuffers.Builder) {
+func SdeTableStart(builder *flatbuffers.Builder) {
 	builder.StartObject(1)
 }
-func _sdeTableAddRows(builder *flatbuffers.Builder, rows flatbuffers.UOffsetT) {
+func SdeTableAddRows(builder *flatbuffers.Builder, rows flatbuffers.UOffsetT) {
 	builder.PrependUOffsetTSlot(0, flatbuffers.UOffsetT(rows), 0)
 }
-func _sdeTableStartRowsVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
+func SdeTableStartRowsVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
 	return builder.StartVector(4, numElems, 4)
 }
-func _sdeTableEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
+func SdeTableEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	return builder.EndObject()
 }

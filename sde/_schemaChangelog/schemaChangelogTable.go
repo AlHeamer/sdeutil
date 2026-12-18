@@ -6,11 +6,11 @@ import (
 	flatbuffers "github.com/google/flatbuffers/go"
 )
 
-type _schemaChangelogTableT struct {
-	Rows []*_schemaChangelogT `json:"rows"`
+type SchemaChangelogTableT struct {
+	Rows []*SchemaChangelogT `json:"rows"`
 }
 
-func (t *_schemaChangelogTableT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
+func (t *SchemaChangelogTableT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	if t == nil {
 		return 0
 	}
@@ -21,72 +21,72 @@ func (t *_schemaChangelogTableT) Pack(builder *flatbuffers.Builder) flatbuffers.
 		for j := 0; j < rowsLength; j++ {
 			rowsOffsets[j] = t.Rows[j].Pack(builder)
 		}
-		_schemaChangelogTableStartRowsVector(builder, rowsLength)
+		SchemaChangelogTableStartRowsVector(builder, rowsLength)
 		for j := rowsLength - 1; j >= 0; j-- {
 			builder.PrependUOffsetT(rowsOffsets[j])
 		}
 		rowsOffset = builder.EndVector(rowsLength)
 	}
-	_schemaChangelogTableStart(builder)
-	_schemaChangelogTableAddRows(builder, rowsOffset)
-	return _schemaChangelogTableEnd(builder)
+	SchemaChangelogTableStart(builder)
+	SchemaChangelogTableAddRows(builder, rowsOffset)
+	return SchemaChangelogTableEnd(builder)
 }
 
-func (rcv *_schemaChangelogTable) UnPackTo(t *_schemaChangelogTableT) {
+func (rcv *SchemaChangelogTable) UnPackTo(t *SchemaChangelogTableT) {
 	rowsLength := rcv.RowsLength()
-	t.Rows = make([]*_schemaChangelogT, rowsLength)
+	t.Rows = make([]*SchemaChangelogT, rowsLength)
 	for j := 0; j < rowsLength; j++ {
-		x := _schemaChangelog{}
+		x := SchemaChangelog{}
 		rcv.Rows(&x, j)
 		t.Rows[j] = x.UnPack()
 	}
 }
 
-func (rcv *_schemaChangelogTable) UnPack() *_schemaChangelogTableT {
+func (rcv *SchemaChangelogTable) UnPack() *SchemaChangelogTableT {
 	if rcv == nil {
 		return nil
 	}
-	t := &_schemaChangelogTableT{}
+	t := &SchemaChangelogTableT{}
 	rcv.UnPackTo(t)
 	return t
 }
 
-type _schemaChangelogTable struct {
+type SchemaChangelogTable struct {
 	_tab flatbuffers.Table
 }
 
-func GetRootAs_schemaChangelogTable(buf []byte, offset flatbuffers.UOffsetT) *_schemaChangelogTable {
+func GetRootAsSchemaChangelogTable(buf []byte, offset flatbuffers.UOffsetT) *SchemaChangelogTable {
 	n := flatbuffers.GetUOffsetT(buf[offset:])
-	x := &_schemaChangelogTable{}
+	x := &SchemaChangelogTable{}
 	x.Init(buf, n+offset)
 	return x
 }
 
-func Finish_schemaChangelogTableBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
+func FinishSchemaChangelogTableBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
 	builder.Finish(offset)
 }
 
-func GetSizePrefixedRootAs_schemaChangelogTable(buf []byte, offset flatbuffers.UOffsetT) *_schemaChangelogTable {
+func GetSizePrefixedRootAsSchemaChangelogTable(buf []byte, offset flatbuffers.UOffsetT) *SchemaChangelogTable {
 	n := flatbuffers.GetUOffsetT(buf[offset+flatbuffers.SizeUint32:])
-	x := &_schemaChangelogTable{}
+	x := &SchemaChangelogTable{}
 	x.Init(buf, n+offset+flatbuffers.SizeUint32)
 	return x
 }
 
-func FinishSizePrefixed_schemaChangelogTableBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
+func FinishSizePrefixedSchemaChangelogTableBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
 	builder.FinishSizePrefixed(offset)
 }
 
-func (rcv *_schemaChangelogTable) Init(buf []byte, i flatbuffers.UOffsetT) {
+func (rcv *SchemaChangelogTable) Init(buf []byte, i flatbuffers.UOffsetT) {
 	rcv._tab.Bytes = buf
 	rcv._tab.Pos = i
 }
 
-func (rcv *_schemaChangelogTable) Table() flatbuffers.Table {
+func (rcv *SchemaChangelogTable) Table() flatbuffers.Table {
 	return rcv._tab
 }
 
-func (rcv *_schemaChangelogTable) Rows(obj *_schemaChangelog, j int) bool {
+func (rcv *SchemaChangelogTable) Rows(obj *SchemaChangelog, j int) bool {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(4))
 	if o != 0 {
 		x := rcv._tab.Vector(o)
@@ -98,7 +98,7 @@ func (rcv *_schemaChangelogTable) Rows(obj *_schemaChangelog, j int) bool {
 	return false
 }
 
-func (rcv *_schemaChangelogTable) RowsByKey(obj *_schemaChangelog, key int64) bool {
+func (rcv *SchemaChangelogTable) RowsByKey(obj *SchemaChangelog, key int64) bool {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(4))
 	if o != 0 {
 		x := rcv._tab.Vector(o)
@@ -107,7 +107,7 @@ func (rcv *_schemaChangelogTable) RowsByKey(obj *_schemaChangelog, key int64) bo
 	return false
 }
 
-func (rcv *_schemaChangelogTable) RowsLength() int {
+func (rcv *SchemaChangelogTable) RowsLength() int {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(4))
 	if o != 0 {
 		return rcv._tab.VectorLen(o)
@@ -115,15 +115,15 @@ func (rcv *_schemaChangelogTable) RowsLength() int {
 	return 0
 }
 
-func _schemaChangelogTableStart(builder *flatbuffers.Builder) {
+func SchemaChangelogTableStart(builder *flatbuffers.Builder) {
 	builder.StartObject(1)
 }
-func _schemaChangelogTableAddRows(builder *flatbuffers.Builder, rows flatbuffers.UOffsetT) {
+func SchemaChangelogTableAddRows(builder *flatbuffers.Builder, rows flatbuffers.UOffsetT) {
 	builder.PrependUOffsetTSlot(0, flatbuffers.UOffsetT(rows), 0)
 }
-func _schemaChangelogTableStartRowsVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
+func SchemaChangelogTableStartRowsVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
 	return builder.StartVector(4, numElems, 4)
 }
-func _schemaChangelogTableEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
+func SchemaChangelogTableEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	return builder.EndObject()
 }

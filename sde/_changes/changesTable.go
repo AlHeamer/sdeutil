@@ -6,11 +6,11 @@ import (
 	flatbuffers "github.com/google/flatbuffers/go"
 )
 
-type _changesTableT struct {
-	Rows []*_changesT `json:"rows"`
+type ChangesTableT struct {
+	Rows []*ChangesT `json:"rows"`
 }
 
-func (t *_changesTableT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
+func (t *ChangesTableT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	if t == nil {
 		return 0
 	}
@@ -21,72 +21,72 @@ func (t *_changesTableT) Pack(builder *flatbuffers.Builder) flatbuffers.UOffsetT
 		for j := 0; j < rowsLength; j++ {
 			rowsOffsets[j] = t.Rows[j].Pack(builder)
 		}
-		_changesTableStartRowsVector(builder, rowsLength)
+		ChangesTableStartRowsVector(builder, rowsLength)
 		for j := rowsLength - 1; j >= 0; j-- {
 			builder.PrependUOffsetT(rowsOffsets[j])
 		}
 		rowsOffset = builder.EndVector(rowsLength)
 	}
-	_changesTableStart(builder)
-	_changesTableAddRows(builder, rowsOffset)
-	return _changesTableEnd(builder)
+	ChangesTableStart(builder)
+	ChangesTableAddRows(builder, rowsOffset)
+	return ChangesTableEnd(builder)
 }
 
-func (rcv *_changesTable) UnPackTo(t *_changesTableT) {
+func (rcv *ChangesTable) UnPackTo(t *ChangesTableT) {
 	rowsLength := rcv.RowsLength()
-	t.Rows = make([]*_changesT, rowsLength)
+	t.Rows = make([]*ChangesT, rowsLength)
 	for j := 0; j < rowsLength; j++ {
-		x := _changes{}
+		x := Changes{}
 		rcv.Rows(&x, j)
 		t.Rows[j] = x.UnPack()
 	}
 }
 
-func (rcv *_changesTable) UnPack() *_changesTableT {
+func (rcv *ChangesTable) UnPack() *ChangesTableT {
 	if rcv == nil {
 		return nil
 	}
-	t := &_changesTableT{}
+	t := &ChangesTableT{}
 	rcv.UnPackTo(t)
 	return t
 }
 
-type _changesTable struct {
+type ChangesTable struct {
 	_tab flatbuffers.Table
 }
 
-func GetRootAs_changesTable(buf []byte, offset flatbuffers.UOffsetT) *_changesTable {
+func GetRootAsChangesTable(buf []byte, offset flatbuffers.UOffsetT) *ChangesTable {
 	n := flatbuffers.GetUOffsetT(buf[offset:])
-	x := &_changesTable{}
+	x := &ChangesTable{}
 	x.Init(buf, n+offset)
 	return x
 }
 
-func Finish_changesTableBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
+func FinishChangesTableBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
 	builder.Finish(offset)
 }
 
-func GetSizePrefixedRootAs_changesTable(buf []byte, offset flatbuffers.UOffsetT) *_changesTable {
+func GetSizePrefixedRootAsChangesTable(buf []byte, offset flatbuffers.UOffsetT) *ChangesTable {
 	n := flatbuffers.GetUOffsetT(buf[offset+flatbuffers.SizeUint32:])
-	x := &_changesTable{}
+	x := &ChangesTable{}
 	x.Init(buf, n+offset+flatbuffers.SizeUint32)
 	return x
 }
 
-func FinishSizePrefixed_changesTableBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
+func FinishSizePrefixedChangesTableBuffer(builder *flatbuffers.Builder, offset flatbuffers.UOffsetT) {
 	builder.FinishSizePrefixed(offset)
 }
 
-func (rcv *_changesTable) Init(buf []byte, i flatbuffers.UOffsetT) {
+func (rcv *ChangesTable) Init(buf []byte, i flatbuffers.UOffsetT) {
 	rcv._tab.Bytes = buf
 	rcv._tab.Pos = i
 }
 
-func (rcv *_changesTable) Table() flatbuffers.Table {
+func (rcv *ChangesTable) Table() flatbuffers.Table {
 	return rcv._tab
 }
 
-func (rcv *_changesTable) Rows(obj *_changes, j int) bool {
+func (rcv *ChangesTable) Rows(obj *Changes, j int) bool {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(4))
 	if o != 0 {
 		x := rcv._tab.Vector(o)
@@ -98,7 +98,7 @@ func (rcv *_changesTable) Rows(obj *_changes, j int) bool {
 	return false
 }
 
-func (rcv *_changesTable) RowsByKey(obj *_changes, key string) bool {
+func (rcv *ChangesTable) RowsByKey(obj *Changes, key string) bool {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(4))
 	if o != 0 {
 		x := rcv._tab.Vector(o)
@@ -107,7 +107,7 @@ func (rcv *_changesTable) RowsByKey(obj *_changes, key string) bool {
 	return false
 }
 
-func (rcv *_changesTable) RowsLength() int {
+func (rcv *ChangesTable) RowsLength() int {
 	o := flatbuffers.UOffsetT(rcv._tab.Offset(4))
 	if o != 0 {
 		return rcv._tab.VectorLen(o)
@@ -115,15 +115,15 @@ func (rcv *_changesTable) RowsLength() int {
 	return 0
 }
 
-func _changesTableStart(builder *flatbuffers.Builder) {
+func ChangesTableStart(builder *flatbuffers.Builder) {
 	builder.StartObject(1)
 }
-func _changesTableAddRows(builder *flatbuffers.Builder, rows flatbuffers.UOffsetT) {
+func ChangesTableAddRows(builder *flatbuffers.Builder, rows flatbuffers.UOffsetT) {
 	builder.PrependUOffsetTSlot(0, flatbuffers.UOffsetT(rows), 0)
 }
-func _changesTableStartRowsVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
+func ChangesTableStartRowsVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
 	return builder.StartVector(4, numElems, 4)
 }
-func _changesTableEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
+func ChangesTableEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	return builder.EndObject()
 }
