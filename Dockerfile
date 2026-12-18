@@ -31,6 +31,6 @@ RUN git clone --depth 1 -b v${VERSION} https://github.com/google/flatbuffers.git
     && make install
 
 FROM alpine:latest AS runner
-RUN apk add --no-cache libstdc++
+RUN apk add --no-cache libstdc++ sed
 COPY --from=builder /opt/local /local
 WORKDIR /opt
