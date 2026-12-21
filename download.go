@@ -6,7 +6,7 @@ package main
 
 import (
 	"encoding/csv"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log"
@@ -65,8 +65,8 @@ func Download(tenant *string, release *string, force *bool) error {
 	}
 
 	j := make(map[string]any, 3)
-	if err = json.NewDecoder(resp.Body).Decode(&j); err != nil {
-		return fmt.Errorf("error decoding sde response: %w", err)
+	if err = json.UnmarshalRead(resp.Body, &j); err != nil {
+		return fmt.Errorf("error unmarshalling sde response: %w", err)
 	}
 
 	tenants, ok := j["tenants"].([]any)
@@ -103,8 +103,8 @@ func Download(tenant *string, release *string, force *bool) error {
 	}
 
 	j = make(map[string]any, 3)
-	if err = json.NewDecoder(resp.Body).Decode(&j); err != nil {
-		return fmt.Errorf("error decoding tenant response: %w", err)
+	if err = json.UnmarshalRead(resp.Body, &j); err != nil {
+		return fmt.Errorf("error unmarshalling tenant response: %w", err)
 	}
 
 	var releaseUrl string
@@ -145,8 +145,8 @@ func Download(tenant *string, release *string, force *bool) error {
 	}
 
 	j = make(map[string]any)
-	if err = json.NewDecoder(resp.Body).Decode(&j); err != nil {
-		return fmt.Errorf("error decoding release response: %w", err)
+	if err = json.UnmarshalRead(resp.Body, &j); err != nil {
+		return fmt.Errorf("error unmarshalling release response: %w", err)
 	}
 
 	versionMap := make(map[string]string)
@@ -227,15 +227,24 @@ func Download(tenant *string, release *string, force *bool) error {
 		_ = resp.Body.Close()
 	}
 
-	verFile.Seek(0, 0)
-	verFile.Truncate(0)
+	if _, err = verFile.Seek(0, 0); err != nil {
+		return fmt.Errorf("error rewinding version file: %w", err)
+	}
+	if err = verFile.Truncate(0); err != nil {
+		return fmt.Errorf("error truncating version file: %w", err)
+	}
+
 	w := csv.NewWriter(verFile)
-	w.WriteAll([][]string{
+	err = w.WriteAll([][]string{
 		{"tenant", *tenant},
 		{"release", j["release"].(string)},
 		{"buildNumber", buildNumStr},
 		{"releaseDate", releaseDate.Format(time.RFC3339)},
 	})
+	if err != nil {
+		return fmt.Errorf("error writing release data to csv: %w", err)
+	}
+
 	newKeys := slices.Collect(maps.Keys(tableData))
 	slices.Sort(newKeys)
 	for _, k := range newKeys {
