@@ -75,7 +75,7 @@ type TableRecordMetadata struct {
 
 // Download retrieves EVE Online SDE flatbuffer schemas. It stores the latest
 // schema changelog version in <tenant>.txt.
-func Download(tenant *string, release *string, force *bool) error {
+func Download(tenant *string, release *string) error {
 	logger := log.New(os.Stdout, "", log.LstdFlags|log.Lshortfile)
 	if tenant == nil {
 		tenant = new(string)
@@ -84,10 +84,6 @@ func Download(tenant *string, release *string, force *bool) error {
 	if release == nil {
 		release = new(string)
 		*release = defaultRelease
-	}
-	if force == nil {
-		force = new(bool)
-		*force = false
 	}
 
 	tenantFile, err := os.OpenFile(*tenant+".txt", os.O_CREATE|os.O_RDWR, 0644)
