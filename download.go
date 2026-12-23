@@ -10,13 +10,9 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
-	"reflect"
-	"slices"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -26,6 +22,56 @@ const (
 	defaultTenant  = "tranquility"
 	defaultRelease = "latest"
 )
+
+type sdeRoot struct {
+	Tenants []tenantMetadata `json:"tenants"`
+}
+
+type tenantMetadata struct {
+	Name      string `json:"name"`
+	TenantUrl string `json:"tenantUrl"`
+}
+
+type tenantEntry struct {
+	LatestUrl string            `json:"latestUrl"`
+	Releases  []releaseMetadata `json:"releases"`
+}
+
+type releaseMetadata struct {
+	Release    string `json:"release"`
+	ReleaseUrl string `json:"releaseUrl"`
+}
+
+type releaseEntry struct {
+	Release     string                `json:"release"`
+	BuildNumber float64               `json:"buildNumber"`
+	ReleaseDate time.Time             `json:"releaseDate"`
+	Tables      map[string]tableEntry `json:"tables"`
+}
+
+type tableEntry struct {
+	Version     string                `json:"version"`
+	FlatBuffers tableFlatBuffersEntry `json:"flatbuffers"`
+	Jsonl       tableJsonlEntry       `json:"jsonl"`
+	Record      tableRecordEntry      `json:"record"`
+}
+
+type tableFlatBuffersEntry struct {
+	BinaryUrl       string `json:"binaryUrl"`
+	SchemaUrl       string `json:"schemaUrl"`
+	BinarySchemaUrl string `json:"binarySchemaUrl"`
+}
+
+type tableJsonlEntry struct {
+	Url             string `json:"url"`
+	RecordSchemaUrl string `json:"recordSchemaUrl"`
+}
+
+type tableRecordEntry struct {
+	UrlTemplate string `json:"urlTemplate"`
+	SchemaUrl   string `json:"schemaUrl"`
+	ExampleUrl  string `json:"exampleUrl"`
+}
 
 // Download retrieves EVE Online SDE flatbuffer schemas. It will skip unchanged
 // schemas unless passed the -force flag, and stores the latest table versions
@@ -52,9 +98,15 @@ func Download(tenant *string, release *string, force *bool) error {
 	defer tenantFile.Close()
 
 	var (
-		pad        int
 		versionMap = make(map[string]string)
 		reader     = csv.NewReader(tenantFile)
+		req        *http.Request
+		resp       *http.Response
+		client     = &http.Client{
+			Timeout: 10 * time.Second,
+		}
+		pad        int
+		releaseUrl string
 	)
 	for {
 		row, err := reader.Read()
@@ -69,27 +121,33 @@ func Download(tenant *string, release *string, force *bool) error {
 		versionMap[row[0]] = row[1]
 	}
 
-	var tenantUrl string
-	client := &http.Client{
-		Timeout: 10 * time.Second,
-	}
+	var (
+		tenantList *sdeRoot
+		tenantData *tenantEntry
+		tenantUrl  string
+	)
 
-	if tenantUrl, err = getTenantUrl(client, *tenant, *release); err != nil {
+	if tenantList, err = getTenants(client); err != nil {
 		return err
 	}
 
-	var releaseUrl string
-	if releaseUrl, err = getReleaseUrl(client, tenantUrl, *release); err != nil {
+	if tenantUrl, err = getTenantUrl(tenantList.Tenants, *tenant); err != nil {
 		return err
 	}
 
-	var req *http.Request
+	if tenantData, err = getTenantMetadata(client, tenantUrl); err != nil {
+		return err
+	}
+
+	if releaseUrl, err = getReleaseUrl(tenantData, *release); err != nil {
+		return err
+	}
+
 	if req, err = http.NewRequest(http.MethodGet, releaseUrl, nil); err != nil {
 		return fmt.Errorf("error building release request: %w", err)
 	}
 
 	req.Header.Set("If-None-Match", versionMap["ETag"])
-	var resp *http.Response
 	if resp, err = client.Do(req); err != nil {
 		return fmt.Errorf("error requesting release: %w", err)
 	}
@@ -104,7 +162,7 @@ func Download(tenant *string, release *string, force *bool) error {
 		return fmt.Errorf("release request not OK: %s", resp.Status)
 	}
 
-	releaseData := make(map[string]any)
+	var releaseData releaseEntry
 	if err = json.UnmarshalRead(resp.Body, &releaseData); err != nil {
 		return fmt.Errorf("error unmarshalling release response: %w", err)
 	}
@@ -115,25 +173,17 @@ func Download(tenant *string, release *string, force *bool) error {
 
 	// we only care about _schemaChangelog's version in order to re-generate new
 	// go structs and FlatBuffers files
-	releaseTables := releaseData["tables"].(map[string]any)
-	if releaseTables["_schemaChangelog"] == versionMap["_schemaChangelog"] {
+	newSchemaVersion := releaseData.Tables["_schemaChangelog"].Version
+	if newSchemaVersion == versionMap["_schemaChangelog"] {
 		logger.Print("schema changelog version is unchanged, nothing to do")
 		return nil
 	}
 
-	for tableName, table := range releaseTables {
-		tableData := table.(map[string]any)
-		tableVersion := tableData["version"].(string)
-		if versionMap[tableName] == tableVersion && !*force {
-			continue
-		}
-
+	for tableName, table := range releaseData.Tables {
 		pad = max(pad, len(tableName))
-		logger.Printf("downloading %*s %s", -pad, tableName, tableVersion)
-		versionMap[tableName] = tableVersion
+		logger.Printf("downloading %*s %s", -pad, tableName, table.Version)
 
-		fbData := tableData["flatbuffers"].(map[string]any)
-		if err = downloadSchema(client, tableName, fbData["schemaUrl"].(string)); err != nil {
+		if err = downloadSchema(client, tableName, table.FlatBuffers.SchemaUrl); err != nil {
 			return fmt.Errorf("error downloading schema for %s: %w", tableName, err)
 		}
 	}
@@ -144,32 +194,14 @@ func Download(tenant *string, release *string, force *bool) error {
 	if err = tenantFile.Truncate(0); err != nil {
 		return fmt.Errorf("error truncating version file: %w", err)
 	}
-
-	w := csv.NewWriter(tenantFile)
-	err = w.WriteAll([][]string{
-		{"release", releaseData["release"].(string)},
-		{"buildNumber", strconv.FormatFloat(releaseData["buildNumber"].(float64), 'f', -1, 64)},
-		{"releaseDate", releaseData["releaseDate"].(string)},
-		{"ETag", resp.Header.Get("ETag")},
-	})
-	if err != nil {
-		return fmt.Errorf("error writing release data to csv: %w", err)
-	}
-
-	tableKeys := slices.Collect(maps.Keys(releaseTables))
-	slices.Sort(tableKeys)
-	for _, k := range tableKeys {
-		_ = w.Write([]string{k, versionMap[k]})
-	}
-	w.Flush()
-	if err = w.Error(); err != nil {
-		return fmt.Errorf("error flushing version file: %w", w.Error())
+	if _, err = io.WriteString(tenantFile, newSchemaVersion); err != nil {
+		return fmt.Errorf("error writing tenant schema version to file: %w", err)
 	}
 
 	return nil
 }
 
-func getTenantUrl(client *http.Client, tenantID string, releaseID string) (string, error) {
+func getTenants(client *http.Client) (*sdeRoot, error) {
 	var (
 		req  *http.Request
 		resp *http.Response
@@ -177,47 +209,45 @@ func getTenantUrl(client *http.Client, tenantID string, releaseID string) (strin
 	)
 
 	if req, err = http.NewRequest(http.MethodGet, sdeUrl, nil); err != nil {
-		return "", fmt.Errorf("error building sde request: %w", err)
+		return nil, fmt.Errorf("error building sde request: %w", err)
 	}
 
 	if resp, err = client.Do(req); err != nil {
-		return "", fmt.Errorf("error requesting sde: %w", err)
+		return nil, fmt.Errorf("error requesting sde: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("sde request not OK: %s", resp.Status)
+		return nil, fmt.Errorf("sde request not OK: %s", resp.Status)
 	}
 
-	tenantsData := make(map[string]any)
+	var tenantsData sdeRoot
 	if err = json.UnmarshalRead(resp.Body, &tenantsData); err != nil {
-		return "", fmt.Errorf("error unmarshalling sde response: %w", err)
+		return nil, fmt.Errorf("error unmarshalling sde response: %w", err)
 	}
 
-	tenants, ok := tenantsData["tenants"].([]any)
-	if !ok {
-		return "", fmt.Errorf("tenant not found in response: %v", reflect.TypeOf(tenantsData))
-	}
+	return &tenantsData, nil
+}
 
+func getTenantUrl(tenantList []tenantMetadata, tenantName string) (string, error) {
 	var tenantUrl string
 	var validTenants []string
-	for _, tenant := range tenants {
-		tenantData := tenant.(map[string]any)
-		validTenants = append(validTenants, tenantData["name"].(string))
-		if tenantData["name"] == tenantID {
-			tenantUrl = tenantData["tenantUrl"].(string)
+	for _, tenant := range tenantList {
+		if tenant.Name == tenantName {
+			tenantUrl = tenant.TenantUrl
 			break
 		}
+		validTenants = append(validTenants, tenant.Name)
 	}
 
 	if tenantUrl == "" {
-		return "", fmt.Errorf("tenant %s not found in response. Valid tenants are:\n\t%s", releaseID, strings.Join(validTenants, "\n\t"))
+		return "", fmt.Errorf("tenant %s not found in response. Valid tenants are:\n\t%s", tenantName, strings.Join(validTenants, "\n\t"))
 	}
 
 	return tenantUrl, nil
 }
 
-func getReleaseUrl(client *http.Client, tenantUrl string, releaseID string) (string, error) {
+func getTenantMetadata(client *http.Client, tenantUrl string) (*tenantEntry, error) {
 	var (
 		err  error
 		req  *http.Request
@@ -225,41 +255,39 @@ func getReleaseUrl(client *http.Client, tenantUrl string, releaseID string) (str
 	)
 
 	if req, err = http.NewRequest(http.MethodGet, tenantUrl, nil); err != nil {
-		return "", fmt.Errorf("error building tenant request: %w", err)
+		return nil, fmt.Errorf("error building tenant request: %w", err)
 	}
 
 	if resp, err = client.Do(req); err != nil {
-		return "", fmt.Errorf("error requesting tenant: %w", err)
+		return nil, fmt.Errorf("error requesting tenant: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("tenant request not OK: %s", resp.Status)
+		return nil, fmt.Errorf("tenant request not OK: %s", resp.Status)
 	}
 
-	tenantData := make(map[string]any)
+	var tenantData tenantEntry
 	if err = json.UnmarshalRead(resp.Body, &tenantData); err != nil {
-		return "", fmt.Errorf("error unmarshalling tenant response: %w", err)
+		return nil, fmt.Errorf("error unmarshalling tenant response: %w", err)
 	}
 
+	return &tenantData, nil
+}
+
+func getReleaseUrl(tenantData *tenantEntry, releaseID string) (string, error) {
 	if releaseID == defaultRelease {
-		return tenantData["latestUrl"].(string), nil
-	}
-
-	releases, ok := tenantData["releases"].([]any)
-	if !ok {
-		return "", fmt.Errorf("releases not found in response")
+		return tenantData.LatestUrl, nil
 	}
 
 	var releaseUrl string
 	validReleases := []string{"latest"}
-	for _, release := range releases {
-		releaseData := release.(map[string]any)
-		validReleases = append(validReleases, releaseData["release"].(string))
-		if releaseData["release"].(string) == releaseID {
-			releaseUrl = releaseData["releaseUrl"].(string)
+	for _, release := range tenantData.Releases {
+		if release.Release == releaseID {
+			releaseUrl = release.ReleaseUrl
 			break
 		}
+		validReleases = append(validReleases, release.Release)
 	}
 
 	if releaseUrl == "" {
