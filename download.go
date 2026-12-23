@@ -58,22 +58,26 @@ func Download(tenant *string, release *string) error {
 		client = &http.Client{
 			Timeout: 10 * time.Second,
 		}
-		pad             int
-		releaseUrl      string
-		tenantFileBytes []byte
+		pad                    int
+		releaseUrl             string
+		tenantFileBytes        []byte
+		generatedBuild         int64
+		generatedDate          string
+		generatedSchemaVersion string
 	)
 
 	if tenantFileBytes, err = io.ReadAll(tenantFile); err != nil {
 		return fmt.Errorf("error reading stored tenant schema version: %w", err)
 	}
 
-	tenantFileSplit := strings.Split(string(tenantFileBytes), ",")
-	generatedBuild, err := strconv.ParseInt(tenantFileSplit[0], 10, 64)
-	if err != nil {
-		return fmt.Errorf("error parsing stored tenant build number: %w", err)
+	if len(tenantFileBytes) > 0 {
+		tenantFileSplit := strings.Split(string(tenantFileBytes), ",")
+		if generatedBuild, err = strconv.ParseInt(tenantFileSplit[0], 10, 64); err != nil {
+			return fmt.Errorf("error parsing stored tenant build number: %w", err)
+		}
+		generatedDate = tenantFileSplit[1]
+		generatedSchemaVersion = tenantFileSplit[2]
 	}
-	generatedDate := tenantFileSplit[1]
-	generatedSchemaVersion := tenantFileSplit[2]
 
 	if *tenant == defaultTenant && *release == defaultRelease {
 		if releaseUrl, err = url.JoinPath(meta.SdeRootUrl, defaultTenant, defaultRelease); err != nil {
@@ -104,6 +108,7 @@ func Download(tenant *string, release *string) error {
 		}
 	}
 
+	logger.Printf("fetching release %s@%s", *tenant, *release)
 	if req, err = http.NewRequest(http.MethodGet, releaseUrl, nil); err != nil {
 		return fmt.Errorf("error building release request: %w", err)
 	}
@@ -139,6 +144,7 @@ func Download(tenant *string, release *string) error {
 		return fmt.Errorf("error creating request for schema changelog: %w", err)
 	}
 
+	logger.Printf("attempting to fetch schema changelog for build %d", releaseData.BuildNumber)
 	if resp, err = client.Do(req); err != nil {
 		return fmt.Errorf("error downloading schema changelog: %w", err)
 	}
@@ -157,6 +163,7 @@ func Download(tenant *string, release *string) error {
 			return fmt.Errorf("error creating request for schema changelog list: %w", err)
 		}
 
+		logger.Print("latest schema is not included with this build, fetching all schema changelogs")
 		if resp, err = client.Do(req); err != nil {
 			return fmt.Errorf("error downloading schema changelog list: %w", err)
 		}
