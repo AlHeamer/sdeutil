@@ -1,6 +1,6 @@
 package main
 
-// Download flatbuffer schemas
+// Download FlatBuffer schemas
 //go:generate go run cmd/mage/mage.go download
 
 // Build docker image containing flatc from Dockerfile
@@ -12,11 +12,11 @@ package main
 // Replace table field named 'table' with 'tableName'
 //go:generate docker run --rm -v "${PWD}/schema:/opt/src" sdeutil-flatc:26.12.11 sh -c "sed -i -E 's/^(\\s+)table:/\\1tableName:/' /opt/src/*.fbs"
 
-// Generate go files from the flatbuffer schemas
+// Generate Go files from the flatbuffer schemas
 //go:generate rm -rf ./sde
 //go:generate docker run --rm -v "${PWD}/schema:/opt/src" -v "${PWD}:/opt/dst" sdeutil-flatc:26.12.11 sh -c "/local/bin/flatc --gen-object-api --no-warnings --go -o /opt/dst /opt/src/*.fbs"
 
-// Replace 'tableName' with 'table' in json tags for struct fields that were renamed above
+// Replace 'tableName' with 'table' in JSON tags for struct fields that were renamed above
 //go:generate docker run --rm -v "${PWD}/sde:/opt/src" sdeutil-flatc:26.12.11 sh -c "sed -i -E 's/json:\"tableName\"/json:\"table\"/' /opt/src/*/*.go"
 
 // Format generated files

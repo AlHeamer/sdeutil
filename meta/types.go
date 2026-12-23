@@ -1,10 +1,10 @@
-package main
+package meta
 
 import "time"
 
 const SdeRootUrl = "https://sde.evetech.net/"
 
-// SdeRoot represents the json data provided at SdeRootUrl.
+// SdeRoot represents the JSON data provided at SdeRootUrl.
 type SdeRoot struct {
 	Tenants []TenantMetadata `json:"tenants"`
 }
@@ -32,7 +32,7 @@ type ReleaseMetadata struct {
 // SdeRootUrl/<TenantName>/<ReleaseID>/.
 type ReleaseEntry struct {
 	Release     string                  `json:"release"`
-	BuildNumber float64                 `json:"buildNumber"`
+	BuildNumber int64                   `json:"buildNumber"`
 	ReleaseDate time.Time               `json:"releaseDate"`
 	Tables      map[string]ReleaseTable `json:"tables"`
 }
@@ -60,4 +60,13 @@ type TableRecordMetadata struct {
 	UrlTemplate string `json:"urlTemplate"` // `{key}` should be replaced with an actual value.
 	SchemaUrl   string `json:"schemaUrl"`   // json-schema data describing a single record.
 	ExampleUrl  string `json:"exampleUrl"`  // Example URL using the template.
+}
+
+// SchemaChangelog is a partial object used to scan the build and date of the
+// most recent release where a schema change occurred.
+// To read the _schemaChangelog table normally, use
+// _schemaChangelog.SchemaChangelogT after generating FlatBuffers files.
+type SchemaChangelog struct {
+	AfterBuildNumber int64  `json:"afterBuildNumber"`
+	Date             string `json:"date"`
 }
