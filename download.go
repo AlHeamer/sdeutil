@@ -73,9 +73,8 @@ type TableRecordMetadata struct {
 	ExampleUrl  string `json:"exampleUrl"`
 }
 
-// Download retrieves EVE Online SDE flatbuffer schemas. It will skip unchanged
-// schemas unless passed the -force flag, and stores the latest table versions
-// in <tenant>.txt.
+// Download retrieves EVE Online SDE flatbuffer schemas. It stores the latest
+// schema changelog version in <tenant>.txt.
 func Download(tenant *string, release *string, force *bool) error {
 	logger := log.New(os.Stdout, "", log.LstdFlags|log.Lshortfile)
 	if tenant == nil {
