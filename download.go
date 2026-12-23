@@ -18,56 +18,56 @@ import (
 )
 
 const (
-	sdeUrl         = "https://sde.evetech.net/"
+	SdeRootUrl     = "https://sde.evetech.net/"
 	defaultTenant  = "tranquility"
 	defaultRelease = "latest"
 )
 
-type sdeRoot struct {
-	Tenants []tenantMetadata `json:"tenants"`
+type SdeRoot struct {
+	Tenants []TenantMetadata `json:"tenants"`
 }
 
-type tenantMetadata struct {
+type TenantMetadata struct {
 	Name      string `json:"name"`
 	TenantUrl string `json:"tenantUrl"`
 }
 
-type tenantEntry struct {
+type TenantEntry struct {
 	LatestUrl string            `json:"latestUrl"`
-	Releases  []releaseMetadata `json:"releases"`
+	Releases  []ReleaseMetadata `json:"releases"`
 }
 
-type releaseMetadata struct {
+type ReleaseMetadata struct {
 	Release    string `json:"release"`
 	ReleaseUrl string `json:"releaseUrl"`
 }
 
-type releaseEntry struct {
-	Release     string                `json:"release"`
-	BuildNumber float64               `json:"buildNumber"`
-	ReleaseDate time.Time             `json:"releaseDate"`
-	Tables      map[string]tableEntry `json:"tables"`
+type ReleaseEntry struct {
+	Release     string                  `json:"release"`
+	BuildNumber float64                 `json:"buildNumber"`
+	ReleaseDate time.Time               `json:"releaseDate"`
+	Tables      map[string]ReleaseTable `json:"tables"`
 }
 
-type tableEntry struct {
-	Version     string                `json:"version"`
-	FlatBuffers tableFlatBuffersEntry `json:"flatbuffers"`
-	Jsonl       tableJsonlEntry       `json:"jsonl"`
-	Record      tableRecordEntry      `json:"record"`
+type ReleaseTable struct {
+	Version     string                   `json:"version"`
+	FlatBuffers TableFlatBuffersMetadata `json:"flatbuffers"`
+	Jsonl       TableJsonlMetadata       `json:"jsonl"`
+	Record      TableRecordMetadata      `json:"record"`
 }
 
-type tableFlatBuffersEntry struct {
+type TableFlatBuffersMetadata struct {
 	BinaryUrl       string `json:"binaryUrl"`
 	SchemaUrl       string `json:"schemaUrl"`
 	BinarySchemaUrl string `json:"binarySchemaUrl"`
 }
 
-type tableJsonlEntry struct {
+type TableJsonlMetadata struct {
 	Url             string `json:"url"`
 	RecordSchemaUrl string `json:"recordSchemaUrl"`
 }
 
-type tableRecordEntry struct {
+type TableRecordMetadata struct {
 	UrlTemplate string `json:"urlTemplate"`
 	SchemaUrl   string `json:"schemaUrl"`
 	ExampleUrl  string `json:"exampleUrl"`
@@ -114,14 +114,14 @@ func Download(tenant *string, release *string, force *bool) error {
 	}
 
 	if *tenant == defaultTenant && *release == defaultRelease {
-		if releaseUrl, err = url.JoinPath(sdeUrl, defaultTenant, defaultRelease); err != nil {
+		if releaseUrl, err = url.JoinPath(SdeRootUrl, defaultTenant, defaultRelease); err != nil {
 			return fmt.Errorf("error building release url: %w", err)
 		}
 		releaseUrl += "/"
 	} else {
 		var (
-			tenantList *sdeRoot
-			tenantData *tenantEntry
+			tenantList *SdeRoot
+			tenantData *TenantEntry
 			tenantUrl  string
 		)
 
@@ -155,7 +155,7 @@ func Download(tenant *string, release *string, force *bool) error {
 		return fmt.Errorf("release request not OK: %s - %s", resp.Status, req.URL.String())
 	}
 
-	var releaseData releaseEntry
+	var releaseData ReleaseEntry
 	if err = json.UnmarshalRead(resp.Body, &releaseData); err != nil {
 		return fmt.Errorf("error unmarshalling release response: %w", err)
 	}
@@ -194,14 +194,14 @@ func Download(tenant *string, release *string, force *bool) error {
 	return nil
 }
 
-func getTenants(client *http.Client) (*sdeRoot, error) {
+func getTenants(client *http.Client) (*SdeRoot, error) {
 	var (
 		req  *http.Request
 		resp *http.Response
 		err  error
 	)
 
-	if req, err = http.NewRequest(http.MethodGet, sdeUrl, nil); err != nil {
+	if req, err = http.NewRequest(http.MethodGet, SdeRootUrl, nil); err != nil {
 		return nil, fmt.Errorf("error building sde request: %w", err)
 	}
 
@@ -214,7 +214,7 @@ func getTenants(client *http.Client) (*sdeRoot, error) {
 		return nil, fmt.Errorf("sde request not OK: %s", resp.Status)
 	}
 
-	var tenantsData sdeRoot
+	var tenantsData SdeRoot
 	if err = json.UnmarshalRead(resp.Body, &tenantsData); err != nil {
 		return nil, fmt.Errorf("error unmarshalling sde response: %w", err)
 	}
@@ -222,7 +222,7 @@ func getTenants(client *http.Client) (*sdeRoot, error) {
 	return &tenantsData, nil
 }
 
-func getTenantUrl(tenantList []tenantMetadata, tenantName string) (string, error) {
+func getTenantUrl(tenantList []TenantMetadata, tenantName string) (string, error) {
 	var tenantUrl string
 	var validTenants []string
 	for _, tenant := range tenantList {
@@ -240,7 +240,7 @@ func getTenantUrl(tenantList []tenantMetadata, tenantName string) (string, error
 	return tenantUrl, nil
 }
 
-func getTenantMetadata(client *http.Client, tenantUrl string) (*tenantEntry, error) {
+func getTenantMetadata(client *http.Client, tenantUrl string) (*TenantEntry, error) {
 	var (
 		err  error
 		req  *http.Request
@@ -260,7 +260,7 @@ func getTenantMetadata(client *http.Client, tenantUrl string) (*tenantEntry, err
 		return nil, fmt.Errorf("tenant request not OK: %s", resp.Status)
 	}
 
-	var tenantData tenantEntry
+	var tenantData TenantEntry
 	if err = json.UnmarshalRead(resp.Body, &tenantData); err != nil {
 		return nil, fmt.Errorf("error unmarshalling tenant response: %w", err)
 	}
@@ -268,7 +268,7 @@ func getTenantMetadata(client *http.Client, tenantUrl string) (*tenantEntry, err
 	return &tenantData, nil
 }
 
-func getReleaseUrl(tenantData *tenantEntry, releaseID string) (string, error) {
+func getReleaseUrl(tenantData *TenantEntry, releaseID string) (string, error) {
 	if releaseID == defaultRelease {
 		return tenantData.LatestUrl, nil
 	}
