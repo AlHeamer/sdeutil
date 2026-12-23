@@ -53,13 +53,6 @@ func Download(tenant *string, release *string) error {
 	defer tenantFile.Close()
 
 	var (
-		req    *http.Request
-		resp   *http.Response
-		client = &http.Client{
-			Timeout: 10 * time.Second,
-		}
-		pad                    int
-		releaseUrl             string
 		tenantFileBytes        []byte
 		generatedBuild         int64
 		generatedDate          string
@@ -78,6 +71,15 @@ func Download(tenant *string, release *string) error {
 		generatedDate = tenantFileSplit[1]
 		generatedSchemaVersion = tenantFileSplit[2]
 	}
+
+	var (
+		req    *http.Request
+		resp   *http.Response
+		client = &http.Client{
+			Timeout: 10 * time.Second,
+		}
+		releaseUrl string
+	)
 
 	if *tenant == defaultTenant && *release == defaultRelease {
 		if releaseUrl, err = url.JoinPath(meta.SdeRootUrl, defaultTenant, defaultRelease); err != nil {
@@ -198,6 +200,7 @@ func Download(tenant *string, release *string) error {
 		return fmt.Errorf("error creating schema directory: %w", err)
 	}
 
+	var pad int
 	for tableName, table := range releaseData.Tables {
 		pad = max(pad, len(tableName))
 		logger.Printf("downloading %*s %s", -pad, tableName, table.Version)
