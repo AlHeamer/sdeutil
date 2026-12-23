@@ -5,12 +5,12 @@
 package main
 
 import (
-	"encoding/csv"
 	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -75,7 +75,7 @@ type tableRecordEntry struct {
 
 // Download retrieves EVE Online SDE flatbuffer schemas. It will skip unchanged
 // schemas unless passed the -force flag, and stores the latest table versions
-// in <tenant>.csv.
+// in <tenant>.txt.
 func Download(tenant *string, release *string, force *bool) error {
 	logger := log.New(os.Stdout, "", log.LstdFlags|log.Lshortfile)
 	if tenant == nil {
@@ -91,75 +91,68 @@ func Download(tenant *string, release *string, force *bool) error {
 		*force = false
 	}
 
-	tenantFile, err := os.OpenFile(*tenant+".csv", os.O_CREATE|os.O_RDWR, 0644)
+	tenantFile, err := os.OpenFile(*tenant+".txt", os.O_CREATE|os.O_RDWR, 0644)
 	if err != nil {
 		return fmt.Errorf("error opening tenant file: %w", err)
 	}
 	defer tenantFile.Close()
 
 	var (
-		versionMap = make(map[string]string)
-		reader     = csv.NewReader(tenantFile)
-		req        *http.Request
-		resp       *http.Response
-		client     = &http.Client{
+		req    *http.Request
+		resp   *http.Response
+		client = &http.Client{
 			Timeout: 10 * time.Second,
 		}
-		pad        int
-		releaseUrl string
-	)
-	for {
-		row, err := reader.Read()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return fmt.Errorf("error reading version map: %w", err)
-		}
-
-		pad = max(pad, len(row[0]))
-		versionMap[row[0]] = row[1]
-	}
-
-	var (
-		tenantList *sdeRoot
-		tenantData *tenantEntry
-		tenantUrl  string
+		pad                  int
+		releaseUrl           string
+		tenantSchemaVerBytes []byte
+		tenantSchemaVersion  string
 	)
 
-	if tenantList, err = getTenants(client); err != nil {
-		return err
+	if _, err = tenantFile.Read(tenantSchemaVerBytes); err != nil {
+		return fmt.Errorf("error reading stored tenant schema version: %w", err)
 	}
 
-	if tenantUrl, err = getTenantUrl(tenantList.Tenants, *tenant); err != nil {
-		return err
-	}
+	if *tenant == defaultTenant && *release == defaultRelease {
+		if releaseUrl, err = url.JoinPath(sdeUrl, defaultTenant, defaultRelease); err != nil {
+			return fmt.Errorf("error building release url: %w", err)
+		}
+		releaseUrl += "/"
+	} else {
+		var (
+			tenantList *sdeRoot
+			tenantData *tenantEntry
+			tenantUrl  string
+		)
 
-	if tenantData, err = getTenantMetadata(client, tenantUrl); err != nil {
-		return err
-	}
+		if tenantList, err = getTenants(client); err != nil {
+			return err
+		}
 
-	if releaseUrl, err = getReleaseUrl(tenantData, *release); err != nil {
-		return err
+		if tenantUrl, err = getTenantUrl(tenantList.Tenants, *tenant); err != nil {
+			return err
+		}
+
+		if tenantData, err = getTenantMetadata(client, tenantUrl); err != nil {
+			return err
+		}
+
+		if releaseUrl, err = getReleaseUrl(tenantData, *release); err != nil {
+			return err
+		}
 	}
 
 	if req, err = http.NewRequest(http.MethodGet, releaseUrl, nil); err != nil {
 		return fmt.Errorf("error building release request: %w", err)
 	}
 
-	req.Header.Set("If-None-Match", versionMap["ETag"])
 	if resp, err = client.Do(req); err != nil {
 		return fmt.Errorf("error requesting release: %w", err)
 	}
 	defer resp.Body.Close()
 
-	switch resp.StatusCode {
-	case http.StatusOK: // noop
-	case http.StatusNotModified:
-		logger.Printf("response ETag matched that on record for release %s@%s", *tenant, *release)
-		return nil
-	default:
-		return fmt.Errorf("release request not OK: %s", resp.Status)
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("release request not OK: %s - %s", resp.Status, req.URL.String())
 	}
 
 	var releaseData releaseEntry
@@ -174,7 +167,7 @@ func Download(tenant *string, release *string, force *bool) error {
 	// we only care about _schemaChangelog's version in order to re-generate new
 	// go structs and FlatBuffers files
 	newSchemaVersion := releaseData.Tables["_schemaChangelog"].Version
-	if newSchemaVersion == versionMap["_schemaChangelog"] {
+	if newSchemaVersion == tenantSchemaVersion {
 		logger.Print("schema changelog version is unchanged, nothing to do")
 		return nil
 	}
