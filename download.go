@@ -23,25 +23,32 @@ const (
 	defaultRelease = "latest"
 )
 
+// SdeRoot represents the json data provided at SdeRootUrl.
 type SdeRoot struct {
 	Tenants []TenantMetadata `json:"tenants"`
 }
 
+// TenantMetadata contains the name and url of each tenant in SdeRoot.
 type TenantMetadata struct {
 	Name      string `json:"name"`
 	TenantUrl string `json:"tenantUrl"`
 }
 
+// TenantEntry contains the data provided at SdeRootUrl/<TenantName>.
 type TenantEntry struct {
 	LatestUrl string            `json:"latestUrl"`
 	Releases  []ReleaseMetadata `json:"releases"`
 }
 
+// ReleaseMetadata contains the release name and url for each release provided
+// by TenantEntry.
 type ReleaseMetadata struct {
 	Release    string `json:"release"`
 	ReleaseUrl string `json:"releaseUrl"`
 }
 
+// ReleaseEntry contains the data provided at
+// SdeRootUrl/<TenantName>/<ReleaseID>.
 type ReleaseEntry struct {
 	Release     string                  `json:"release"`
 	BuildNumber float64                 `json:"buildNumber"`
@@ -49,6 +56,7 @@ type ReleaseEntry struct {
 	Tables      map[string]ReleaseTable `json:"tables"`
 }
 
+// ReleaseTable contains the requisite version, and metadata for each table.
 type ReleaseTable struct {
 	Version     string                   `json:"version"`
 	FlatBuffers TableFlatBuffersMetadata `json:"flatbuffers"`
